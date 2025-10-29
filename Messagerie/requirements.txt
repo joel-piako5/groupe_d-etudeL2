@@ -1,0 +1,10 @@
+Flask>=2.2
+Flask-SQLAlchemy
+Flask-Login
+Flask-Migrate
+Flask-SocketIO
+python-dotenv
+eventlet
+gunicorn
+psycopg2-binary
+python-slugify

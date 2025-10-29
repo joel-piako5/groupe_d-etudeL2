@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card">
+  <div class="card-body d-flex flex-column" style="height:75vh">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <div>
+        <h5 class="mb-0">{{ group.name }}</h5>
+        <small class="text-muted">{{ group.description }}</small>
+      </div>
+      <div>
+        <button class="btn btn-sm btn-outline-secondary" onclick="toggleTheme()">Toggle theme</button>
+      </div>
+    </div>
+
+    <div id="messages" class="flex-grow-1 overflow-auto mb-2 p-3 rounded" style="background:var(--card)">
+      {% for m in messages %}
+        <div class="d-flex mb-3">
+          <img src="https://www.gravatar.com/avatar/{{ m.user_id }}?d=identicon&s=40" class="rounded-circle me-2" alt="av">
+          <div>
+            <div class="small text-muted">{{ m.timestamp.strftime('%d/%m %H:%M') }} · <strong>{{ m.user_id }}</strong></div>
+            <div>{{ m.content }}</div>
+            {% if m.filename %}
+              <div><a href="{{ url_for('uploaded_file', filename=m.filename) }}" target="_blank">📎 {{ m.filename }}</a></div>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <form id="sendForm" action="{{ url_for('http_send', group_slug=group.slug) }}" method="POST" enctype="multipart/form-data" class="d-flex gap-2">
+      <input name="content" id="contentInput" class="form-control" placeholder="Écrire un message...">
+      <input type="file" name="file" class="form-control form-control-sm" style="max-width:200px">
+      <button class="btn btn-primary">Envoyer</button>
+    </form>
+  </div>
+</div>
+
+<script>
+const socket = io();
+const room = '{{ group.id }}';
+const username = '{{ current_user.username if current_user.is_authenticated else "anonyme" }}';
+const user_id = '{{ current_user.id if current_user.is_authenticated else 0 }}';
+socket.emit('join', {group: room, username: username});
+socket.on('receive_message', (data) => {
+  const messages = document.getElementById('messages');
+  const node = document.createElement('div');
+  node.classList.add('d-flex', 'mb-3');
+  node.innerHTML = `<img src="https://www.gravatar.com/avatar/${data.user_id}?d=identicon&s=40" class="rounded-circle me-2"><div><div class="small text-muted">${new Date(data.timestamp).toLocaleString()} · <strong>${data.user_id}</strong></div><div>${data.content || ''}</div>${data.filename?`<div><a href='/uploads/${data.filename}' target='_blank'>📎 ${data.filename}</a></div>`:''}</div>`;
+  messages.appendChild(node);
+  messages.scrollTop = messages.scrollHeight;
+});
+</script>
+{% endblock %}
